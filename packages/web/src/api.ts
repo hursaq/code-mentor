@@ -15,7 +15,9 @@ import {
   type SaveModelPresetRequest,
   type SubmitReviewResult,
   type SupportedLanguage,
+  type UiLanguage,
 } from '@code-mentor/shared';
+import { getUiLang } from './i18n.js';
 
 interface MentorBootConfig {
   apiBase: string;
@@ -124,14 +126,14 @@ export class MentorApiClient {
   }> {
     return this.request('/api/errors/analyze', {
       method: 'POST',
-      body: JSON.stringify(req),
+      body: JSON.stringify({ ...req, uiLang: req.uiLang || getUiLang() }),
     });
   }
 
   followUp(req: FollowUpRequest): Promise<{ answer: string; isFallback: boolean }> {
     return this.request('/api/followup', {
       method: 'POST',
-      body: JSON.stringify(req),
+      body: JSON.stringify({ ...req, uiLang: req.uiLang || getUiLang() }),
     });
   }
 
@@ -144,10 +146,11 @@ export class MentorApiClient {
     nodeId?: string;
     language?: SupportedLanguage;
     preferredType?: ReviewQuestionType;
+    uiLang?: UiLanguage;
   }): Promise<{ question: ReviewQuestion }> {
     return this.request('/api/review/generate', {
       method: 'POST',
-      body: JSON.stringify(body),
+      body: JSON.stringify({ ...body, uiLang: body.uiLang || getUiLang() }),
     });
   }
 
@@ -161,7 +164,7 @@ export class MentorApiClient {
   }> {
     return this.request('/api/review/submit', {
       method: 'POST',
-      body: JSON.stringify({ questionId, answer }),
+      body: JSON.stringify({ questionId, answer, uiLang: getUiLang() }),
     });
   }
 

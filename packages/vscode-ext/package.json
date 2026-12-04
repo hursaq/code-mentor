@@ -1,8 +1,8 @@
 {
   "name": "code-mentor-vscode",
   "displayName": "CodeMentor — 新手 AI 错题讲解与知识图谱",
-  "description": "面向编程新手的 AI 错题分层讲解、自我进化经验记忆、知识图谱与间隔重复复习插件（支持 C / Python / Java，接入 DeepSeek / GPT 等 OpenAI 兼容模型）",
-  "version": "0.1.0",
+  "description": "面向编程新手的 AI 错题分层讲解、知识图谱与间隔重复复习插件（支持 C / Python / Java，接入 DeepSeek / Gemini / Claude / 通义千问 / Kimi / GPT / Ollama，支持中英双语与自动深浅主题）",
+  "version": "0.2.0",
   "publisher": "codementor-local",
   "engines": {
     "vscode": "^1.90.0"

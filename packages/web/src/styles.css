@@ -170,6 +170,30 @@ body {
   border: 1px solid rgba(234, 179, 56, 0.45);
 }
 
+.topbar-right {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.lang-toggle-btn {
+  background: var(--bg-panel);
+  color: var(--text-primary);
+  border: 1px solid var(--border-subtle);
+  border-radius: 6px;
+  padding: 5px 9px;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.lang-toggle-btn:hover {
+  border-color: var(--accent-amber);
+  color: #ffe29e;
+}
+
 .lang-select {
   background: var(--bg-panel);
   color: var(--text-primary);
@@ -1033,4 +1057,212 @@ body {
     z-index: 20;
     border-left: none;
   }
+}
+
+/* ==================== 浅色主题（自动跟随 VS Code / Visual Studio / 系统浅色主题） ==================== */
+:root[data-theme="light"],
+body.vscode-light,
+body.vscode-high-contrast-light {
+  --bg-page: #f6f7f9;
+  --bg-panel: #ffffff;
+  --bg-elevated: #f0f2f6;
+  --bg-input: #ffffff;
+  --border-subtle: #dde2eb;
+  --border-muted: #c6cedd;
+  --text-primary: #1a1e26;
+  --text-secondary: #4c566a;
+  --text-dim: #737e93;
+
+  --node-untouched-bg: #ffffff;
+  --node-untouched-border: #cfd6e3;
+  --node-untouched-text: #6c768a;
+
+  --node-mastered-bg: #ffffff;
+  --node-mastered-border: #1e2430;
+  --node-mastered-text: #11151c;
+
+  --node-reviewing-bg: #f1f6fc;
+  --node-reviewing-border: #4b7eb8;
+  --node-reviewing-text: #1f4570;
+
+  --node-weak-bg: #fff8ea;
+  --node-weak-border: #d98d1a;
+  --node-weak-text: #7d4c05;
+
+  --node-focus-bg: #fff3d6;
+  --node-focus-border: #d98c00;
+  --node-focus-text: #593500;
+}
+
+:root[data-theme="light"] .topbar,
+body.vscode-light .topbar {
+  background: #ffffff;
+}
+
+:root[data-theme="light"] .brand-title,
+body.vscode-light .brand-title {
+  color: #151922;
+}
+
+:root[data-theme="light"] .nav-tab:hover,
+body.vscode-light .nav-tab:hover {
+  background: #eef1f6;
+}
+
+:root[data-theme="light"] .nav-tab.active,
+body.vscode-light .nav-tab.active {
+  background: #e9eef5;
+  color: #151922;
+}
+
+:root[data-theme="light"] .tab-badge,
+body.vscode-light .tab-badge {
+  background: #e2e7f0;
+  color: #2b3445;
+}
+
+:root[data-theme="light"] .tab-badge.warn,
+body.vscode-light .tab-badge.warn {
+  background: rgba(217, 140, 0, 0.16);
+  color: #8f5700;
+  border-color: rgba(217, 140, 0, 0.45);
+}
+
+:root[data-theme="light"] .graph-canvas-wrap,
+body.vscode-light .graph-canvas-wrap {
+  background: radial-gradient(circle at 50% 35%, #ffffff 0%, #f1f3f7 76%);
+}
+
+:root[data-theme="light"] .graph-legend,
+body.vscode-light .graph-legend {
+  background: rgba(255, 255, 255, 0.92);
+}
+
+:root[data-theme="light"] .ctrl-btn,
+body.vscode-light .ctrl-btn {
+  background: rgba(255, 255, 255, 0.94);
+  color: #3a4354;
+}
+
+:root[data-theme="light"] .graph-edge,
+body.vscode-light .graph-edge {
+  stroke: #b9c2d1;
+}
+
+:root[data-theme="light"] .graph-edge.active-edge,
+body.vscode-light .graph-edge.active-edge {
+  stroke: #56637a;
+}
+
+:root[data-theme="light"] .side-list,
+body.vscode-light .side-list {
+  background: #f1f3f7;
+}
+
+:root[data-theme="light"] .list-card.active,
+body.vscode-light .list-card.active {
+  background: #fff9eb;
+}
+
+:root[data-theme="light"] .lang-tag,
+body.vscode-light .lang-tag {
+  background: #e6ebf3;
+  color: #394457;
+}
+
+:root[data-theme="light"] .lead-text,
+body.vscode-light .lead-text {
+  color: #141820;
+}
+
+:root[data-theme="light"] .body-text,
+:root[data-theme="light"] .step-list,
+body.vscode-light .body-text,
+body.vscode-light .step-list {
+  color: #2f3848;
+}
+
+:root[data-theme="light"] .code-block,
+body.vscode-light .code-block {
+  background: #f3f5f9;
+  color: #1d2430;
+}
+
+:root[data-theme="light"] .card-amber,
+body.vscode-light .card-amber {
+  background: linear-gradient(180deg, #fff9ec, #ffffff);
+}
+
+:root[data-theme="light"] .pitfall-box,
+body.vscode-light .pitfall-box {
+  background: #fff7e3;
+  color: #6b4304;
+}
+
+:root[data-theme="light"] .node-chip,
+:root[data-theme="light"] .btn-subtle,
+body.vscode-light .node-chip,
+body.vscode-light .btn-subtle {
+  background: #f0f3f8;
+  color: #273142;
+  border-color: #cbd3e1;
+}
+
+:root[data-theme="light"] .option-item,
+:root[data-theme="light"] .preset-row,
+body.vscode-light .option-item,
+body.vscode-light .preset-row {
+  background: #fafbfd;
+}
+
+:root[data-theme="light"] .chat-msg.user,
+body.vscode-light .chat-msg.user {
+  background: #e8eef8;
+  color: #192130;
+}
+
+:root[data-theme="light"] .chat-msg.assistant,
+body.vscode-light .chat-msg.assistant {
+  background: #f6f8fb;
+  color: #232c3b;
+}
+
+:root[data-theme="light"] .status-pill.mastered,
+body.vscode-light .status-pill.mastered {
+  background: #eef1f6;
+  border-color: #2c3547;
+  color: #151b26;
+}
+
+:root[data-theme="light"] .status-pill.weak,
+body.vscode-light .status-pill.weak {
+  color: #8f5600;
+}
+
+:root[data-theme="light"] .status-pill.reviewing,
+body.vscode-light .status-pill.reviewing {
+  color: #215794;
+}
+
+:root[data-theme="light"] .result-banner.pass,
+body.vscode-light .result-banner.pass {
+  background: #ebf9f1;
+  color: #145c38;
+}
+
+:root[data-theme="light"] .result-banner.fail,
+body.vscode-light .result-banner.fail {
+  background: #fdf0f1;
+  color: #8c232d;
+}
+
+:root[data-theme="light"] .toast,
+body.vscode-light .toast {
+  background: #1d222c;
+  color: #f6f8fb;
+}
+
+:root[data-theme="light"] .nav-tabs,
+body.vscode-light .nav-tabs {
+  border-top-color: #dde2eb;
 }

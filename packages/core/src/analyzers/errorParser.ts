@@ -1,6 +1,10 @@
 import crypto from 'node:crypto';
 import path from 'node:path';
-import type { NoviceExplanation, SupportedLanguage } from '@code-mentor/shared';
+import type {
+  NoviceExplanation,
+  SupportedLanguage,
+  UiLanguage,
+} from '@code-mentor/shared';
 import { SKELETON_NODES } from '../graph/skeletons.js';
 
 export interface ParsedErrorInfo {
@@ -160,7 +164,24 @@ export function buildFallbackExplanation(params: {
   line: number | null;
   matchedNodeTitles: string[];
   reason: string;
+  uiLang?: UiLanguage;
 }): NoviceExplanation {
+  if (params.uiLang === 'en') {
+    return {
+      plainTranslation: `An error occurred${params.line ? ` near line ${params.line}` : ''}: ${params.errorMessage}`,
+      rootCause: `Computers follow ${params.language.toUpperCase()} syntax and memory rules literally. Related concept: ${params.matchedNodeTitles.join(' / ') || 'Core Syntax'} (Local fallback mode: ${params.reason}).`,
+      fixSteps: [
+        `Inspect${params.line ? ` line ${params.line} and the line right above it` : ' the reported line'} for missing semicolons, colons, brackets, or mismatched indentation.`,
+        'Verify variable spelling, declaration order, and data types before running again.',
+        'Configure a DeepSeek / Gemini / Claude / GPT API Key in Model Settings for tailored AI explanations and code diffs.',
+      ],
+      originalCodeSnippet: params.codeContext.trim().slice(0, 600),
+      fixedCodeSnippet: '// Configure an AI model API Key in Model Settings to unlock tailored code diffs.',
+      diffSummary: 'Local heuristic fallback active. Add an API Key in Model Settings for full AI diff suggestions.',
+      pitfallTip: 'Always check both the reported line and the line immediately above it.',
+      isFallback: true,
+    };
+  }
   const lower = params.errorMessage.toLowerCase();
   let plainTranslation = `程序在${params.line ? `第 ${params.line} 行附近` : '这里'}遇到了报错：${params.errorMessage}`;
   let rootCause = `计算机非常“死板”，只能严格按照 ${params.language.toUpperCase()} 的语法与内存规则执行。当前错误关联的核心知识点是「${params.matchedNodeTitles.join(' / ') || '基础语法边界'}」。`;

@@ -1,6 +1,6 @@
 {
   "name": "code-mentor-monorepo",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "description": "面向编程新手的跨编辑器 AI 错题讲解、知识图谱与复习系统",
   "workspaces": [

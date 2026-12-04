@@ -14,26 +14,27 @@
         <span class="brand-title">CodeMentor</span>
         <span class="brand-live">
           <span id="conn-dot" class="conn-dot"></span>
-          live — 状态由你的错题与检验结果实时驱动
+          <span id="brand-live-text">live — 状态由你的错题与检验结果实时驱动</span>
         </span>
       </div>
 
       <nav class="nav-tabs" role="tablist">
-        <button class="nav-tab active" data-tab="graph">知识图谱</button>
+        <button class="nav-tab active" data-tab="graph"><span data-i18n="tabGraph">知识图谱</span></button>
         <button class="nav-tab" data-tab="explain">
-          新手讲解
+          <span data-i18n="tabExplain">新手讲解</span>
           <span id="badge-mistakes" class="tab-badge hidden">0</span>
         </button>
         <button class="nav-tab" data-tab="review">
-          易错复习
+          <span data-i18n="tabReview">易错复习</span>
           <span id="badge-review" class="tab-badge warn hidden">0</span>
         </button>
-        <button class="nav-tab" data-tab="settings">模型设置</button>
+        <button class="nav-tab" data-tab="settings"><span data-i18n="tabSettings">模型设置</span></button>
       </nav>
 
       <div class="topbar-right">
+        <button id="btn-ui-lang" class="lang-toggle-btn" title="切换界面语言 / Switch Language">EN</button>
         <select id="lang-filter" class="lang-select" title="按语言筛选图谱与记录">
-          <option value="">全部语言</option>
+          <option value="" data-i18n="allLanguages">全部语言</option>
           <option value="c">C / C++</option>
           <option value="python">Python</option>
           <option value="java">Java</option>
@@ -47,16 +48,16 @@
       <section id="view-graph" class="view-pane active">
         <div class="graph-canvas-wrap" id="graph-wrap">
           <div class="graph-legend">
-            <span class="legend-item"><i class="dot mastered"></i>已掌握</span>
-            <span class="legend-item"><i class="dot focus"></i>当前卡点</span>
-            <span class="legend-item"><i class="dot weak"></i>易错薄弱</span>
-            <span class="legend-item"><i class="dot reviewing"></i>巩固中</span>
-            <span class="legend-item"><i class="dot untouched"></i>未触及</span>
+            <span class="legend-item"><i class="dot mastered"></i><span data-i18n="legendMastered">已掌握</span></span>
+            <span class="legend-item"><i class="dot focus"></i><span data-i18n="legendFocus">当前卡点</span></span>
+            <span class="legend-item"><i class="dot weak"></i><span data-i18n="legendWeak">易错薄弱</span></span>
+            <span class="legend-item"><i class="dot reviewing"></i><span data-i18n="legendReviewing">巩固中</span></span>
+            <span class="legend-item"><i class="dot untouched"></i><span data-i18n="legendUntouched">未触及</span></span>
           </div>
 
           <svg id="graph-svg" class="graph-svg" aria-label="知识图谱有向图"></svg>
 
-          <div class="graph-hint">拖拽平移 · 滚轮缩放 · 点击节点查看错题与测验</div>
+          <div class="graph-hint" data-i18n="graphHint">拖拽平移 · 滚轮缩放 · 点击节点查看错题与测验</div>
 
           <div class="graph-controls">
             <button id="btn-zoom-out" class="ctrl-btn" title="缩小">−</button>
@@ -83,8 +84,8 @@
         <div class="split-layout">
           <aside class="side-list">
             <div class="side-list-header">
-              <h3>错题记忆时间线</h3>
-              <button id="btn-open-manual" class="btn-subtle">+ 手动贴报错</button>
+              <h3 data-i18n="timelineTitle">错题记忆时间线</h3>
+              <button id="btn-open-manual" class="btn-subtle" data-i18n="btnManualError">+ 手动贴报错</button>
             </div>
             <div id="mistake-list" class="list-scroll"></div>
           </aside>
@@ -97,8 +98,8 @@
         <div class="split-layout">
           <aside class="side-list">
             <div class="side-list-header">
-              <h3>今日待复习队列</h3>
-              <button id="btn-refresh-review" class="btn-subtle">刷新</button>
+              <h3 data-i18n="reviewQueueTitle">今日待复习队列</h3>
+              <button id="btn-refresh-review" class="btn-subtle" data-i18n="btnRefresh">刷新</button>
             </div>
             <div id="review-queue-list" class="list-scroll"></div>
           </aside>

@@ -7,6 +7,7 @@ import type {
   ReviewQueueItem,
   SubmitReviewResult,
   SupportedLanguage,
+  UiLanguage,
 } from '@code-mentor/shared';
 import type { SecretStore } from '../config/secretStore.js';
 import type { MentorRepository, StoredReviewSession } from '../db/repositories.js';
@@ -278,6 +279,7 @@ export class ReviewService {
     nodeId?: string;
     language?: SupportedLanguage;
     preferredType?: ReviewQuestionType;
+    uiLang?: UiLanguage;
   }): Promise<ReviewQuestion> {
     let targetNode: KnowledgeNode | null = null;
     const latestGlobal = this.repo.getLatestReviewSession();
@@ -370,6 +372,7 @@ export class ReviewService {
           })),
           relatedNodeTitles,
           variationSeed,
+          uiLang: params.uiLang,
         });
         const raw = await this.llmClient.chat(activePreset, messages, {
           jsonMode: true,
@@ -420,17 +423,21 @@ export class ReviewService {
   }
 
   /** 提交微测验作答 → 判题 → SM-2 调度并驱动图谱节点状态机更新 */
-  async submitAnswer(questionId: string, userAnswer: string): Promise<SubmitReviewResult> {
+  async submitAnswer(
+    questionId: string,
+    userAnswer: string,
+    uiLang?: UiLanguage,
+  ): Promise<SubmitReviewResult> {
     const session = this.repo.getReviewSessionById(questionId);
     if (!session) {
-      throw new Error('未找到对应的复习题目记录');
+      throw new Error(uiLang === 'en' ? 'Review question not found' : '未找到对应的复习题目记录');
     }
     const node = this.repo.getNodeById(session.nodeId);
     if (!node) {
-      throw new Error('关联的知识图谱节点不存在');
+      throw new Error(uiLang === 'en' ? 'Knowledge node not found' : '关联的知识图谱节点不存在');
     }
 
-    const graded = await this.gradeSession(session, userAnswer.trim());
+    const graded = await this.gradeSession(session, userAnswer.trim(), uiLang);
 
     this.repo.completeReviewSession({
       id: session.id,
@@ -502,12 +509,16 @@ export class ReviewService {
   private async gradeSession(
     session: StoredReviewSession,
     userAnswer: string,
+    uiLang?: UiLanguage,
   ): Promise<LLMGradeResult> {
+    const isEn = uiLang === 'en';
     if (!userAnswer) {
       return {
         passed: false,
         score: 0,
-        feedback: `答案不能为空。参考解析：${session.explanation}`,
+        feedback: isEn
+          ? `Answer cannot be empty. Explanation: ${session.explanation}`
+          : `答案不能为空。参考解析：${session.explanation}`,
       };
     }
 
@@ -524,8 +535,12 @@ export class ReviewService {
         passed,
         score: passed ? 100 : 0,
         feedback: passed
-          ? `回答正确！${session.explanation}`
-          : `本次选了 ${normalizedUser || userAnswer}，正确答案是 ${normalizedExpected}。${session.explanation}`,
+          ? isEn
+            ? `Correct! ${session.explanation}`
+            : `回答正确！${session.explanation}`
+          : isEn
+            ? `You chose ${normalizedUser || userAnswer}, expected ${normalizedExpected}. ${session.explanation}`
+            : `本次选了 ${normalizedUser || userAnswer}，正确答案是 ${normalizedExpected}。${session.explanation}`,
       };
     }
 
@@ -539,6 +554,7 @@ export class ReviewService {
           codeSnippet: session.codeSnippet,
           expectedAnswer: session.expectedAnswer,
           userAnswer,
+          uiLang,
         });
         const raw = await this.llmClient.chat(activePreset, messages, {
           jsonMode: true,

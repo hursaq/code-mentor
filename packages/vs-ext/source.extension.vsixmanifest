@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <PackageManifest Version="2.0.0" xmlns="http://schemas.microsoft.com/developer/vsx-schema/2011" xmlns:d="http://schemas.microsoft.com/developer/vsx-schema-design/2011">
   <Metadata>
-    <Identity Id="CodeMentor.VS.8F2A91B4-4E53-4C1A-9E32-27A6C1D0B411" Version="0.1.0" Language="zh-CN" Publisher="CodeMentor Local" />
+    <Identity Id="CodeMentor.VS.8F2A91B4-4E53-4C1A-9E32-27A6C1D0B411" Version="0.2.0" Language="zh-CN" Publisher="CodeMentor Local" />
     <DisplayName>CodeMentor — 新手 AI 错题讲解与知识图谱</DisplayName>
     <Description xml:space="preserve">面向编程新手的 AI 错题讲解、知识图谱与间隔重复复习扩展（适配 Visual Studio 2022 / 2026，共用本地 Core 引擎与错题记忆）。</Description>
     <Tags>AI, Education, Novice, KnowledgeGraph, DeepSeek, GPT, C, C++, Python, Java</Tags>

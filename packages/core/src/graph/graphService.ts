@@ -5,6 +5,7 @@ import type {
   NodeDetailResponse,
   NoviceExplanation,
   SupportedLanguage,
+  UiLanguage,
 } from '@code-mentor/shared';
 import {
   buildFallbackExplanation,
@@ -172,6 +173,7 @@ export class GraphService {
           existingNodes,
           pastExperiences,
           similarMistakes,
+          uiLang: req.uiLang,
         });
         const raw = await this.llmClient.chat(activePreset, messages, {
           jsonMode: true,
@@ -258,6 +260,7 @@ export class GraphService {
           line: parsed.line,
           matchedNodeTitles: titles,
           reason,
+          uiLang: req.uiLang,
         });
       }
     } else {
@@ -271,7 +274,8 @@ export class GraphService {
         codeContext: req.codeContext,
         line: parsed.line,
         matchedNodeTitles: titles,
-        reason: '尚未配置大模型 API Key',
+        reason: req.uiLang === 'en' ? 'No API Key configured yet' : '尚未配置大模型 API Key',
+        uiLang: req.uiLang,
       });
     }
 
@@ -330,6 +334,7 @@ export class GraphService {
     nodeId?: string;
     mistakeId?: string;
     question: string;
+    uiLang?: UiLanguage;
     history?: Array<{ role: 'user' | 'assistant'; content: string }>;
   }): Promise<{ answer: string; isFallback: boolean }> {
     const node = params.nodeId ? this.repo.getNodeById(params.nodeId) : null;
@@ -339,7 +344,9 @@ export class GraphService {
     if (!this.llmClient.canCall(activePreset)) {
       return {
         answer:
-          '当前尚未配置大模型 API Key，无法进行自由追问对话。请前往右上角「模型设置」填入 DeepSeek / GPT 或本地 Ollama 地址后重试。',
+          params.uiLang === 'en'
+            ? 'No LLM API Key is configured yet. Open Model Settings to add DeepSeek, Gemini, Claude, Qwen, Kimi, GPT, or local Ollama.'
+            : '当前尚未配置大模型 API Key，无法进行自由追问对话。请前往「模型设置」填入 DeepSeek / Gemini / Claude / 千问 / Kimi / GPT 或本地 Ollama 地址后重试。',
         isFallback: true,
       };
     }
@@ -349,6 +356,7 @@ export class GraphService {
       mistake,
       history: params.history,
       question: params.question,
+      uiLang: params.uiLang,
     });
     const answer = await this.llmClient.chat(activePreset, messages, {
       temperature: 0.4,

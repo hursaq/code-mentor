@@ -3,6 +3,7 @@ import type {
   KnowledgeNode,
   NodeStatus,
 } from '@code-mentor/shared';
+import { localizeNodeTitle, localizeStatus } from './i18n.js';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const NODE_W = 204;
@@ -29,22 +30,24 @@ function createSvgEl<K extends keyof SVGElementTagNameMap>(
   return el;
 }
 
-/** 将中文长标题拆成最多 2 行，避免超出矩形框 */
+/** 将中文或英文长标题拆成最多 2 行，避免超出矩形框 */
 function splitTitleLines(title: string): string[] {
-  if (title.length <= 13) return [title];
+  const hasCjk = /[\u4e00-\u9fa5]/.test(title);
+  const maxSingle = hasCjk ? 13 : 22;
+  if (title.length <= maxSingle) return [title];
+  if (!hasCjk) {
+    const mid = Math.floor(title.length / 2);
+    const spaceIdx = title.indexOf(' ', mid - 4);
+    if (spaceIdx > 0 && spaceIdx < title.length - 2) {
+      return [title.slice(0, spaceIdx), title.slice(spaceIdx + 1)];
+    }
+  }
   const breakIdx = Math.ceil(title.length / 2);
   return [title.slice(0, breakIdx), title.slice(breakIdx)];
 }
 
 export function formatStatusText(status: NodeStatus, isFocus = false): string {
-  if (isFocus && status === 'weak') return '当前卡点 · 薄弱告警';
-  const map: Record<NodeStatus, string> = {
-    untouched: '未触及',
-    weak: '薄弱告警',
-    reviewing: '巩固中',
-    mastered: '已掌握',
-  };
-  return map[status];
+  return localizeStatus(status, isFocus);
 }
 
 /** 参考图风格交互式 SVG 知识图谱渲染器（支持分层布局、平滑曲线边、拖拽平移、滚轮缩放） */
@@ -329,7 +332,7 @@ export class KnowledgeGraphView {
       }
       g.appendChild(rect);
 
-      const lines = splitTitleLines(node.title);
+      const lines = splitTitleLines(localizeNodeTitle(node));
       if (lines.length === 1) {
         const text = createSvgEl('text', {
           class: 'node-label',

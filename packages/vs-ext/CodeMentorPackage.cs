@@ -13,7 +13,7 @@ using Microsoft.VisualStudio.Shell.Interop;
 namespace CodeMentor.VS
 {
     [PackageRegistration(UseManagedResourcesOnly = true, AllowsBackgroundLoading = true)]
-    [InstalledProductRegistration("CodeMentor 新手导师", "面向编程新手的 AI 错题讲解、知识图谱与间隔重复复习扩展", "0.1.0")]
+    [InstalledProductRegistration("CodeMentor 新手导师", "面向编程新手的 AI 错题讲解、知识图谱与间隔重复复习扩展", "0.2.0")]
     [ProvideMenuResource("Menus.ctmenu", 1)]
     [ProvideToolWindow(typeof(MentorToolWindow), Style = VsDockStyle.Tabbed, DockedWidth = 420, Window = "3ae79031-e1bc-11d0-8f78-00a0c9110057")]
     [ProvideAutoLoad(UIContextGuids80.SolutionExists, PackageAutoLoadFlags.BackgroundLoad)]

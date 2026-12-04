@@ -6,6 +6,7 @@ import type {
 } from '@code-mentor/shared';
 import type { MentorApiClient } from './api.js';
 import { formatStatusText } from './graphView.js';
+import { localizeNodeTitle, t } from './i18n.js';
 
 function escapeHtml(text: string): string {
   return text
@@ -40,17 +41,26 @@ export class ReviewView {
     }
   }
 
+  rerender(): void {
+    this.renderQueue();
+    if (this.activeQuestion) {
+      this.renderQuestionStage();
+    } else if (!this.loading) {
+      this.renderEmptyStage();
+    }
+  }
+
   async startReviewForNode(nodeId?: string): Promise<void> {
     this.loading = true;
     this.lastResult = null;
     this.selectedOption = '';
-    this.stageEl.innerHTML = `<div class="empty-state">正在结合你的历史错题生成交互式微测验...</div>`;
+    this.stageEl.innerHTML = `<div class="empty-state">${escapeHtml(t('generatingCheck'))}</div>`;
     try {
       const res = await this.api.generateReviewQuestion({ nodeId });
       this.activeQuestion = res.question;
       this.renderQuestionStage();
     } catch (err) {
-      this.stageEl.innerHTML = `<div class="empty-state">生成测验题失败：${escapeHtml(
+      this.stageEl.innerHTML = `<div class="empty-state">${escapeHtml(
         err instanceof Error ? err.message : String(err),
       )}</div>`;
     } finally {
@@ -60,12 +70,7 @@ export class ReviewView {
 
   private renderQueue(): void {
     if (this.queue.length === 0) {
-      this.queueEl.innerHTML = `
-        <div class="empty-state">
-          当前没有待复习的薄弱点！<br/>
-          写代码出错后，系统会自动将易错点加入间隔重复队列。
-        </div>
-      `;
+      this.queueEl.innerHTML = `<div class="empty-state">${escapeHtml(t('emptyQueue'))}</div>`;
       return;
     }
 
@@ -77,7 +82,7 @@ export class ReviewView {
           <span class="status-pill ${item.node.status}">${escapeHtml(formatStatusText(item.node.status, item.node.isFocus))}</span>
           <span class="lang-tag">${escapeHtml(item.node.language)}</span>
         </div>
-        <div class="list-card-title">${escapeHtml(item.node.title)}</div>
+        <div class="list-card-title">${escapeHtml(localizeNodeTitle(item.node))}</div>
         <div class="list-card-meta">${escapeHtml(item.reason)}</div>
       </div>
     `,
@@ -95,15 +100,15 @@ export class ReviewView {
   private renderEmptyStage(): void {
     const hasDue = this.queue.length > 0;
     const summaryText = hasDue
-      ? `当前有 <strong>${this.queue.length}</strong> 个历史易错知识点等待巩固。每完成一次微测验（找 Bug / 预测输出 / 微改错），系统会自动按 SM-2 遗忘曲线安排下次复习，并推动知识图谱节点从「琥珀告警」晋升为「亮白已掌握」。`
-      : '你目前还没有触发过易错记录，也可以点击下方按钮随机抽一道基础骨架概念题进行热身检验。';
+      ? `${escapeHtml(t('reviewDueDescPrefix'))} <strong>${this.queue.length}</strong> ${escapeHtml(t('reviewDueDescSuffix'))}`
+      : escapeHtml(t('reviewEmptyDesc'));
     this.stageEl.innerHTML = `
       <div class="card" style="max-width:640px; margin: 12px auto;">
-        <div class="card-title"><span>易错知识点微测验（Check 驱动图谱状态）</span></div>
+        <div class="card-title"><span>${escapeHtml(t('reviewCardTitle'))}</span></div>
         <p class="body-text">${summaryText}</p>
         <div style="margin-top: 16px">
           <button id="btn-start-next-review" class="btn-primary">
-            ${hasDue ? '开始复习最紧急的易错点' : '开始基础概念热身测验'}
+            ${escapeHtml(hasDue ? t('btnStartDue') : t('btnStartWarmup'))}
           </button>
         </div>
       </div>
@@ -122,10 +127,10 @@ export class ReviewView {
 
     const typeLabel =
       q.type === 'find_bug'
-        ? '找 Bug 检验'
+        ? t('typeFindBug')
         : q.type === 'predict_output'
-          ? '预测执行结果'
-          : '微改错实战';
+          ? t('typePredict')
+          : t('typeMiniFix');
 
     const hasOptions = Boolean(q.options && q.options.length > 0);
 
@@ -153,26 +158,26 @@ export class ReviewView {
                    .join('')}
                </div>`
             : `<div class="form-field" style="margin-top:12px">
-                 <label>请输入你修正后的关键代码：</label>
-                 <textarea id="mini-fix-input" class="textarea" placeholder="写出修正后的代码行...">${escapeHtml(this.selectedOption)}</textarea>
+                 <label>${escapeHtml(t('miniFixLabel'))}</label>
+                 <textarea id="mini-fix-input" class="textarea" placeholder="${escapeHtml(t('miniFixPlaceholder'))}">${escapeHtml(this.selectedOption)}</textarea>
                </div>`
         }
 
         <div style="display:flex; gap:8px; align-items:center; margin-top:12px; flex-wrap:wrap">
-          <button id="btn-submit-answer" class="btn-primary" ${this.lastResult ? 'disabled' : ''}>提交检验</button>
-          <button id="btn-toggle-hint" class="btn-subtle">查看提示</button>
-          <button id="btn-next-question" class="btn-subtle">换一题 / 下一题</button>
+          <button id="btn-submit-answer" class="btn-primary" ${this.lastResult ? 'disabled' : ''}>${escapeHtml(t('btnSubmitCheck'))}</button>
+          <button id="btn-toggle-hint" class="btn-subtle">${escapeHtml(t('btnHint'))}</button>
+          <button id="btn-next-question" class="btn-subtle">${escapeHtml(t('btnNextQuestion'))}</button>
         </div>
 
         <div id="hint-box" class="pitfall-box hidden" style="margin-top:10px">
-          <strong>提示：</strong>${escapeHtml(q.hint)}
+          <strong>${escapeHtml(t('hintPrefix'))}</strong>${escapeHtml(q.hint)}
         </div>
 
         ${
           this.lastResult
             ? `<div class="result-banner ${this.lastResult.passed ? 'pass' : 'fail'}">
-                 <div><strong>${this.lastResult.passed ? '✓ 检验通过！' : '✕ 暂未通过，已留在待复习队列'}</strong>
-                 （图谱状态：${escapeHtml(formatStatusText(this.lastResult.previousStatus))} → <strong>${escapeHtml(formatStatusText(this.lastResult.newStatus))}</strong>）</div>
+                 <div><strong>${escapeHtml(this.lastResult.passed ? t('checkPassed') : t('checkFailed'))}</strong>
+                 （${escapeHtml(t('statusTransition'))}${escapeHtml(formatStatusText(this.lastResult.previousStatus))} → <strong>${escapeHtml(formatStatusText(this.lastResult.newStatus))}</strong>）</div>
                  <div style="margin-top:6px">${escapeHtml(this.lastResult.feedback)}</div>
                </div>`
             : ''
@@ -203,12 +208,12 @@ export class ReviewView {
         : this.stageEl.querySelector<HTMLTextAreaElement>('#mini-fix-input')?.value.trim() || '';
 
       if (!answer) {
-        this.hooks.notify('请先选择选项或填写修正代码');
+        this.hooks.notify(t('needAnswer'));
         return;
       }
 
       btn.disabled = true;
-      btn.textContent = '判题中...';
+      btn.textContent = t('btnGrading');
       try {
         const res = await this.api.submitReviewAnswer(q.id, answer);
         this.lastResult = res.result;
@@ -217,9 +222,9 @@ export class ReviewView {
         this.renderQueue();
         this.renderQuestionStage();
       } catch (err) {
-        this.hooks.notify(err instanceof Error ? err.message : '提交失败');
+        this.hooks.notify(err instanceof Error ? err.message : 'Error');
         btn.disabled = false;
-        btn.textContent = '提交检验';
+        btn.textContent = t('btnSubmitCheck');
       }
     });
   }

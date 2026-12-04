@@ -4,6 +4,8 @@ using System.IO;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
+using Microsoft.VisualStudio.PlatformUI;
+using Microsoft.VisualStudio.Shell;
 using Microsoft.Web.WebView2.Core;
 
 namespace CodeMentor.VS
@@ -18,6 +20,40 @@ namespace CodeMentor.VS
         {
             InitializeComponent();
             Loaded += OnLoaded;
+            Unloaded += OnUnloaded;
+            VSColorTheme.ThemeChanged += OnVsThemeChanged;
+        }
+
+        private static string GetCurrentVsThemeMode()
+        {
+            try
+            {
+                var bg = VSColorTheme.GetThemedColor(EnvironmentColors.ToolWindowBackgroundColorKey);
+                var luminance = 0.299 * bg.R + 0.587 * bg.G + 0.114 * bg.B;
+                return luminance > 135 ? "light" : "dark";
+            }
+            catch
+            {
+                return "dark";
+            }
+        }
+
+        private void OnVsThemeChanged(ThemeChangedEventArgs e)
+        {
+            _ = ThreadHelper.JoinableTaskFactory.RunAsync(async () =>
+            {
+                await ThreadHelper.JoinableTaskFactory.SwitchToMainThreadAsync();
+                if (_webViewReady && Browser.CoreWebView2 != null)
+                {
+                    var mode = GetCurrentVsThemeMode();
+                    await Browser.CoreWebView2.ExecuteScriptAsync($"window.__setMentorTheme && window.__setMentorTheme('{mode}');");
+                }
+            });
+        }
+
+        private void OnUnloaded(object sender, RoutedEventArgs e)
+        {
+            VSColorTheme.ThemeChanged -= OnVsThemeChanged;
         }
 
         public void AttachBridge(CoreBridgeService bridge)
@@ -69,7 +105,8 @@ namespace CodeMentor.VS
 
                 FallbackPanel.Visibility = Visibility.Collapsed;
                 Browser.Visibility = Visibility.Visible;
-                var targetUrl = $"{_bridge.BaseUrl}/?tab={Uri.EscapeDataString(_pendingTab)}";
+                var themeMode = GetCurrentVsThemeMode();
+                var targetUrl = $"{_bridge.BaseUrl}/?tab={Uri.EscapeDataString(_pendingTab)}&theme={themeMode}";
                 Browser.CoreWebView2.Navigate(targetUrl);
             }
             catch (Exception ex)

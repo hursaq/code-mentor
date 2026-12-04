@@ -3,11 +3,16 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
-import type { ModelPresetPublic, SaveModelPresetRequest } from '@code-mentor/shared';
+import type {
+  ModelPresetPublic,
+  ModelProvider,
+  SaveModelPresetRequest,
+} from '@code-mentor/shared';
 
 interface StoredModelPreset {
   id: string;
   name: string;
+  provider?: ModelProvider;
   baseUrl: string;
   model: string;
   /** Windows 下为 DPAPI 密文（前缀 dpapi:），非 Windows 下为本地隔离文件存储 */
@@ -22,24 +27,75 @@ interface StoredConfigFile {
 export interface ResolvedModelPreset {
   id: string;
   name: string;
+  provider: ModelProvider;
   baseUrl: string;
   model: string;
   apiKey: string;
   isActive: boolean;
 }
 
+function inferProvider(baseUrl: string, explicit?: ModelProvider): ModelProvider {
+  if (explicit === 'openai' || explicit === 'gemini' || explicit === 'anthropic') {
+    return explicit;
+  }
+  const lower = (baseUrl || '').toLowerCase();
+  if (lower.includes('anthropic.com')) return 'anthropic';
+  if (lower.includes('generativelanguage.googleapis.com') && !lower.includes('/openai')) {
+    return 'gemini';
+  }
+  return 'openai';
+}
+
 const DEFAULT_PRESETS: StoredModelPreset[] = [
   {
     id: 'deepseek-chat',
-    name: 'DeepSeek (推荐)',
+    name: 'DeepSeek',
+    provider: 'openai',
     baseUrl: 'https://api.deepseek.com/v1',
     model: 'deepseek-chat',
     encryptedApiKey: '',
     isActive: true,
   },
   {
+    id: 'google-gemini',
+    name: 'Google Gemini',
+    provider: 'gemini',
+    baseUrl: 'https://generativelanguage.googleapis.com/v1beta',
+    model: 'gemini-2.5-flash',
+    encryptedApiKey: '',
+    isActive: false,
+  },
+  {
+    id: 'anthropic-claude',
+    name: 'Anthropic Claude',
+    provider: 'anthropic',
+    baseUrl: 'https://api.anthropic.com/v1',
+    model: 'claude-sonnet-4-20250514',
+    encryptedApiKey: '',
+    isActive: false,
+  },
+  {
+    id: 'qwen-dashscope',
+    name: '通义千问 Qwen',
+    provider: 'openai',
+    baseUrl: 'https://dashscope.aliyuncs.com/compatible-mode/v1',
+    model: 'qwen-plus',
+    encryptedApiKey: '',
+    isActive: false,
+  },
+  {
+    id: 'kimi-moonshot',
+    name: 'Kimi (Moonshot)',
+    provider: 'openai',
+    baseUrl: 'https://api.moonshot.cn/v1',
+    model: 'moonshot-v1-8k',
+    encryptedApiKey: '',
+    isActive: false,
+  },
+  {
     id: 'openai-gpt',
     name: 'OpenAI GPT',
+    provider: 'openai',
     baseUrl: 'https://api.openai.com/v1',
     model: 'gpt-4o-mini',
     encryptedApiKey: '',
@@ -47,7 +103,8 @@ const DEFAULT_PRESETS: StoredModelPreset[] = [
   },
   {
     id: 'ollama-local',
-    name: 'Ollama 本地模型',
+    name: 'Ollama (Local)',
+    provider: 'openai',
     baseUrl: 'http://127.0.0.1:11434/v1',
     model: 'qwen2.5-coder:7b',
     encryptedApiKey: '',
@@ -188,12 +245,34 @@ export class SecretStore {
       const raw = fs.readFileSync(this.configPath, 'utf8');
       const parsed = JSON.parse(raw) as StoredConfigFile;
       if (Array.isArray(parsed.presets) && parsed.presets.length > 0) {
-        return parsed;
+        // 无损热合并新版本内置预设（如 Gemini / Claude / Qwen / Kimi），绝不覆盖用户已填写的 Key
+        let changed = false;
+        const normalized = parsed.presets.map((p) => {
+          const prov = inferProvider(p.baseUrl, p.provider);
+          if (p.provider !== prov) changed = true;
+          return { ...p, provider: prov };
+        });
+        const existingIds = new Set(normalized.map((p) => p.id));
+        for (const def of DEFAULT_PRESETS) {
+          if (!existingIds.has(def.id)) {
+            normalized.push({
+              ...def,
+              provider: inferProvider(def.baseUrl, def.provider),
+              isActive: false,
+            });
+            changed = true;
+          }
+        }
+        const cfg = { presets: normalized };
+        if (changed) {
+          this.writeConfig(cfg);
+        }
+        return cfg;
       }
     } catch {
       // 配置文件损坏时重置为默认无密钥模板
     }
-    return { presets: [...DEFAULT_PRESETS] };
+    return { presets: DEFAULT_PRESETS.map((p) => ({ ...p })) };
   }
 
   private writeConfig(cfg: StoredConfigFile): void {
@@ -234,6 +313,7 @@ export class SecretStore {
       return {
         id: p.id,
         name: p.name,
+        provider: inferProvider(p.baseUrl, p.provider),
         baseUrl: p.baseUrl,
         model: p.model,
         hasApiKey: Boolean(key) || p.baseUrl.includes('127.0.0.1') || p.baseUrl.includes('localhost'),
@@ -250,10 +330,15 @@ export class SecretStore {
     if (!active) return null;
     const baseUrl = process.env.CODE_MENTOR_BASE_URL?.trim() || active.baseUrl;
     const model = process.env.CODE_MENTOR_MODEL?.trim() || active.model;
+    const provider = inferProvider(
+      baseUrl,
+      (process.env.CODE_MENTOR_PROVIDER?.trim() as ModelProvider | undefined) || active.provider,
+    );
     const apiKey = this.resolveKeyForPreset(active);
     return {
       id: active.id,
       name: active.name,
+      provider,
       baseUrl,
       model,
       apiKey,
@@ -280,10 +365,17 @@ export class SecretStore {
           ? cfg.presets[existingIdx].encryptedApiKey
           : '';
 
+    const cleanBaseUrl = req.baseUrl.trim().replace(/\/+$/, '');
+    const provider = inferProvider(
+      cleanBaseUrl,
+      req.provider || (existingIdx >= 0 ? cfg.presets[existingIdx].provider : undefined),
+    );
+
     const updated: StoredModelPreset = {
       id,
       name: req.name.trim() || '自定义模型',
-      baseUrl: req.baseUrl.trim().replace(/\/+$/, ''),
+      provider,
+      baseUrl: cleanBaseUrl,
       model: req.model.trim(),
       encryptedApiKey,
       isActive: req.isActive ?? (existingIdx >= 0 ? cfg.presets[existingIdx].isActive : false),
@@ -309,6 +401,7 @@ export class SecretStore {
     return {
       id: updated.id,
       name: updated.name,
+      provider: updated.provider || 'openai',
       baseUrl: updated.baseUrl,
       model: updated.model,
       hasApiKey:

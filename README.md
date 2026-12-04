@@ -8,9 +8,9 @@
 
 *支持 VS Code · Visual Studio 2022 / 2026 · Dev-C++ / Code::Blocks / Notepad++ / Vim 等老旧编辑器*
 
-[![Languages](https://img.shields.io/badge/Languages-C%20%7C%20C%2B%2B%20%7C%20Python%20%7C%20Java-eab338?style=flat-square)](#核心特性)
-[![Models](https://img.shields.io/badge/LLM-DeepSeek%20%7C%20GPT%20%7C%20Ollama-4ec98a?style=flat-square)](#模型配置与隐私安全)
-[![Editors](https://img.shields.io/badge/Editors-VS%20Code%20%7C%20VS%202022%2F2026%20%7C%20Legacy-6aa8e8?style=flat-square)](#跨编辑器支持矩阵)
+[![Languages](https://img.shields.io/badge/Languages-C%20%7C%20C%2B%2B%20%7C%20Python%20%7C%20Java-eab338?style=flat-square)](#为什么做-codementor)
+[![Models](https://img.shields.io/badge/LLM-DeepSeek%20%7C%20Gemini%20%7C%20Claude%20%7C%20Qwen%20%7C%20Kimi%20%7C%20GPT-4ec98a?style=flat-square)](#模型配置与隐私安全)
+[![UI](https://img.shields.io/badge/UI-中文%20%2F%20English%20·%20Auto%20Light%2FDark-6aa8e8?style=flat-square)](#为什么做-codementor)
 [![License](https://img.shields.io/badge/License-MIT-9aa3b2?style=flat-square)](./LICENSE)
 
 </div>
@@ -135,7 +135,8 @@ node packages/cli/dist/index.js run "D:\你的代码目录\main.c"
 
 ## 模型配置与隐私安全
 
-- **支持任意 OpenAI 兼容模型**：内置 DeepSeek、OpenAI GPT、本地 Ollama 预设，支持自由新增与一键测试连通性。
+- **支持 7 大主流大模型原生直连**：内置 **DeepSeek**、**Google Gemini（原生 API）**、**Anthropic Claude（原生 API）**、**通义千问 Qwen**、**Kimi（Moonshot）**、**OpenAI GPT**、**本地 Ollama** 预设，并支持任意 OpenAI 兼容端点自由扩展与一键测试连通性。
+- **中 / 英文一键切换 & 深浅色主题自动跟随**：点击顶栏 `EN / 中文` 即可同时切换全站界面、图谱节点标题与 AI 讲解/出题语言；页面自动实时跟随 VS Code、Visual Studio 或操作系统的深色/浅色主题。
 - **不硬编码、不落明文**：
   - VS Code 使用官方系统凭据库 `SecretStorage`；
   - 本地独立引擎在 Windows 下通过当前用户 **DPAPI** 加密存储；

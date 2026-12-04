@@ -8,8 +8,22 @@ import type {
 import { MentorApiClient } from './api.js';
 import { ExplainView } from './explainView.js';
 import { formatStatusText, KnowledgeGraphView } from './graphView.js';
+import {
+  getUiLang,
+  localizeNodeSummary,
+  localizeNodeTitle,
+  setUiLang,
+  t,
+  type I18nKey,
+} from './i18n.js';
 import { ReviewView } from './reviewView.js';
 import { SettingsView } from './settingsView.js';
+
+declare global {
+  interface Window {
+    __setMentorTheme?: (theme: 'light' | 'dark') => void;
+  }
+}
 
 function escapeHtml(text: string): string {
   return text
@@ -20,6 +34,53 @@ function escapeHtml(text: string): string {
 }
 
 type TabKey = 'graph' | 'explain' | 'review' | 'settings';
+
+/** 自动同步宿主编辑器或操作系统的深色 / 浅色主题 */
+function initHostThemeSync(): void {
+  const applyTheme = (theme: 'light' | 'dark') => {
+    document.documentElement.setAttribute('data-theme', theme);
+  };
+
+  window.__setMentorTheme = applyTheme;
+
+  const detectTheme = () => {
+    // 1. 优先响应 VS Code 实时写入 body 的官方主题类
+    const cls = document.body.classList;
+    if (cls.contains('vscode-light') || cls.contains('vscode-high-contrast-light')) {
+      applyTheme('light');
+      return;
+    }
+    if (cls.contains('vscode-dark') || cls.contains('vscode-high-contrast')) {
+      applyTheme('dark');
+      return;
+    }
+
+    // 2. 其次响应 Visual Studio WebView2 传入的 URL query 参数 (?theme=light|dark)
+    const paramTheme = new URLSearchParams(window.location.search).get('theme');
+    if (paramTheme === 'light' || paramTheme === 'dark') {
+      applyTheme(paramTheme);
+      return;
+    }
+
+    // 3. 独立浏览器自动跟随系统深浅色模式
+    const prefersLight =
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-color-scheme: light)').matches;
+    applyTheme(prefersLight ? 'light' : 'dark');
+  };
+
+  detectTheme();
+
+  // 实时监听 VS Code 主题切换（body class 动态变更）
+  const observer = new MutationObserver(() => detectTheme());
+  observer.observe(document.body, { attributes: true, attributeFilter: ['class'] });
+
+  // 实时监听系统深浅色切换
+  if (typeof window.matchMedia === 'function') {
+    const mq = window.matchMedia('(prefers-color-scheme: light)');
+    mq.addEventListener?.('change', () => detectTheme());
+  }
+}
 
 class CodeMentorApp {
   private readonly api = new MentorApiClient();
@@ -33,9 +94,13 @@ class CodeMentorApp {
   private graphSnapshot: KnowledgeGraphSnapshot | null = null;
   private mistakes: MistakeRecord[] = [];
   private reviewQueue: ReviewQueueItem[] = [];
+  private openedDrawerNode: KnowledgeNode | null = null;
   private toastTimer: number | null = null;
 
   async init(): Promise<void> {
+    initHostThemeSync();
+    setUiLang(getUiLang());
+
     const svg = document.getElementById('graph-svg') as unknown as SVGSVGElement;
     this.graphView = new KnowledgeGraphView(svg, (node) => void this.openNodeDrawer(node));
 
@@ -85,15 +150,43 @@ class CodeMentorApp {
       (msg) => this.showToast(msg),
     );
 
+    this.applyStaticI18n();
     this.bindChromeEvents();
     this.connectRealtime();
     await this.refreshAll();
 
-    // 支持通过 URL hash / query 指定初始页签（供 VS Code 插件打开指定面板）
     const params = new URLSearchParams(window.location.search);
     const initialTab = params.get('tab') as TabKey | null;
     if (initialTab && ['graph', 'explain', 'review', 'settings'].includes(initialTab)) {
       this.switchTab(initialTab);
+    }
+  }
+
+  private applyStaticI18n(): void {
+    const liveEl = document.getElementById('brand-live-text');
+    if (liveEl) liveEl.textContent = t('liveSubtitle');
+
+    document.querySelectorAll<HTMLElement>('[data-i18n]').forEach((el) => {
+      const key = el.dataset.i18n as I18nKey | undefined;
+      if (key) el.textContent = t(key);
+    });
+
+    const toggleBtn = document.getElementById('btn-ui-lang');
+    if (toggleBtn) {
+      toggleBtn.textContent = getUiLang() === 'zh' ? 'EN' : '中文';
+    }
+  }
+
+  private toggleUiLanguage(): void {
+    const next = getUiLang() === 'zh' ? 'en' : 'zh';
+    setUiLang(next);
+    this.applyStaticI18n();
+    if (this.graphSnapshot) this.graphView.setGraph(this.graphSnapshot);
+    this.explainView.rerender();
+    this.reviewView.rerender();
+    this.settingsView.rerender();
+    if (this.openedDrawerNode && !document.getElementById('node-drawer')?.classList.contains('hidden')) {
+      void this.openNodeDrawer(this.openedDrawerNode);
     }
   }
 
@@ -103,6 +196,10 @@ class CodeMentorApp {
         const tab = btn.dataset.tab as TabKey;
         this.switchTab(tab);
       });
+    });
+
+    document.getElementById('btn-ui-lang')?.addEventListener('click', () => {
+      this.toggleUiLanguage();
     });
 
     const langSelect = document.getElementById('lang-filter') as HTMLSelectElement;
@@ -117,6 +214,7 @@ class CodeMentorApp {
     document.getElementById('btn-zoom-reset')?.addEventListener('click', () => this.graphView.fitToView());
     document.getElementById('drawer-close')?.addEventListener('click', () => {
       document.getElementById('node-drawer')?.classList.add('hidden');
+      this.openedDrawerNode = null;
       this.graphView.selectNode(null);
     });
     document.getElementById('btn-open-manual')?.addEventListener('click', () => {
@@ -147,11 +245,8 @@ class CodeMentorApp {
     this.api.connectEvents(
       (event) => {
         if (event.type === 'mistake_analyzed') {
-          this.showToast(`已自动捕获并讲解报错：${event.mistake.explanation.plainTranslation.slice(0, 32)}`);
+          this.showToast(`${t('toastCaptured')}${event.mistake.explanation.plainTranslation.slice(0, 32)}`);
           void this.refreshAll(event.mistake.id);
-          if (this.activeTab === 'explain') {
-            this.switchTab('explain');
-          }
         } else if (event.type === 'graph_updated' || event.type === 'review_updated') {
           void this.refreshAll();
         }
@@ -178,7 +273,7 @@ class CodeMentorApp {
       this.reviewView.setQueue(this.reviewQueue);
       this.updateBadges();
     } catch (err) {
-      this.showToast(`连接本地引擎失败：${err instanceof Error ? err.message : String(err)}`);
+      this.showToast(err instanceof Error ? err.message : String(err));
     }
   }
 
@@ -202,16 +297,17 @@ class CodeMentorApp {
   }
 
   private async openNodeDrawer(node: KnowledgeNode): Promise<void> {
+    this.openedDrawerNode = node;
     const drawer = document.getElementById('node-drawer')!;
     const titleEl = document.getElementById('drawer-title')!;
     const pillEl = document.getElementById('drawer-status-pill')!;
     const bodyEl = document.getElementById('drawer-body')!;
 
     drawer.classList.remove('hidden');
-    titleEl.textContent = node.title;
+    titleEl.textContent = localizeNodeTitle(node);
     pillEl.className = `status-pill ${node.status}`;
     pillEl.textContent = formatStatusText(node.status, node.isFocus);
-    bodyEl.innerHTML = `<div class="empty-state">加载节点详情中...</div>`;
+    bodyEl.innerHTML = `<div class="empty-state">${escapeHtml(t('drawerLoading'))}</div>`;
 
     try {
       const detail = await this.api.getNodeDetail(node.id);
@@ -220,20 +316,20 @@ class CodeMentorApp {
           ? detail.prerequisites
               .map(
                 (p) =>
-                  `<button class="node-chip" data-jump="${escapeHtml(p.id)}">↑ ${escapeHtml(p.title)}</button>`,
+                  `<button class="node-chip" data-jump="${escapeHtml(p.id)}">↑ ${escapeHtml(localizeNodeTitle(p))}</button>`,
               )
               .join('')
-          : '<span class="list-card-meta">底层起点概念</span>';
+          : `<span class="list-card-meta">${escapeHtml(t('drawerRootHint'))}</span>`;
 
       const depHtml =
         detail.dependents.length > 0
           ? detail.dependents
               .map(
                 (d) =>
-                  `<button class="node-chip" data-jump="${escapeHtml(d.id)}">↓ ${escapeHtml(d.title)}</button>`,
+                  `<button class="node-chip" data-jump="${escapeHtml(d.id)}">↓ ${escapeHtml(localizeNodeTitle(d))}</button>`,
               )
               .join('')
-          : '<span class="list-card-meta">当前分支末端概念</span>';
+          : `<span class="list-card-meta">${escapeHtml(t('drawerLeafHint'))}</span>`;
 
       const mistakesHtml =
         detail.mistakes.length > 0
@@ -244,7 +340,7 @@ class CodeMentorApp {
               <div class="list-card" data-open-mistake="${escapeHtml(m.id)}">
                 <div class="list-card-top">
                   <span class="lang-tag">${escapeHtml(m.language)}</span>
-                  <span class="list-card-meta">出现 ${m.occurrences} 次</span>
+                  <span class="list-card-meta">×${m.occurrences}</span>
                 </div>
                 <div class="list-card-title">${escapeHtml(m.explanation.plainTranslation)}</div>
                 <div class="list-card-meta">${escapeHtml(m.filePath)}${m.line ? `:${m.line}` : ''}</div>
@@ -252,30 +348,30 @@ class CodeMentorApp {
             `,
               )
               .join('')
-          : '<p class="list-card-meta">你还没有在这个知识点上踩过坑。</p>';
+          : `<p class="list-card-meta">${escapeHtml(t('drawerNoMistakes'))}</p>`;
 
       bodyEl.innerHTML = `
         <div>
-          <p class="body-text">${escapeHtml(detail.node.summary)}</p>
+          <p class="body-text">${escapeHtml(localizeNodeSummary(detail.node))}</p>
           <div class="list-card-meta" style="margin-top:8px">
-            累计出错：${detail.node.mistakeCount} 次 · 测验连胜：${detail.node.checkPassStreak} 次
+            ${escapeHtml(t('drawerStatsMistakes'))}: ${detail.node.mistakeCount}${escapeHtml(t('drawerTimes'))} · ${escapeHtml(t('drawerStatsStreak'))}: ${detail.node.checkPassStreak}${escapeHtml(t('drawerTimes'))}
           </div>
         </div>
 
-        <button id="drawer-start-check" class="btn-primary">发起此知识点微测验（Check）</button>
+        <button id="drawer-start-check" class="btn-primary">${escapeHtml(t('drawerStartCheck'))}</button>
 
         <div>
-          <div class="card-title"><span>前置依赖概念</span></div>
+          <div class="card-title"><span>${escapeHtml(t('drawerPrereq'))}</span></div>
           <div class="chip-row">${prereqHtml}</div>
         </div>
 
         <div>
-          <div class="card-title"><span>延伸后继概念</span></div>
+          <div class="card-title"><span>${escapeHtml(t('drawerDeps'))}</span></div>
           <div class="chip-row">${depHtml}</div>
         </div>
 
         <div>
-          <div class="card-title"><span>关联历史错题（${detail.mistakes.length}）</span></div>
+          <div class="card-title"><span>${escapeHtml(t('drawerMistakes'))} (${detail.mistakes.length})</span></div>
           <div style="display:flex; flex-direction:column; gap:6px">${mistakesHtml}</div>
         </div>
       `;
@@ -305,7 +401,7 @@ class CodeMentorApp {
         });
       });
     } catch (err) {
-      bodyEl.innerHTML = `<div class="empty-state">加载失败：${escapeHtml(
+      bodyEl.innerHTML = `<div class="empty-state">${escapeHtml(
         err instanceof Error ? err.message : String(err),
       )}</div>`;
     }

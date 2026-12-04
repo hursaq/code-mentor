@@ -4,6 +4,7 @@ import type {
   MistakeRecord,
   ReviewQuestionType,
   SupportedLanguage,
+  UiLanguage,
 } from '@code-mentor/shared';
 import type { ChatMessage } from './openaiClient.js';
 
@@ -59,7 +60,12 @@ export function buildErrorAnalysisMessages(params: {
   existingNodes: KnowledgeNode[];
   pastExperiences?: LearningExperience[];
   similarMistakes?: MistakeRecord[];
+  uiLang?: UiLanguage;
 }): ChatMessage[] {
+  const isEn = params.uiLang === 'en';
+  const langRule = isEn
+    ? 'IMPORTANT: All output fields (plainTranslation, rootCause, fixSteps, diffSummary, pitfallTip, evolutionNote, evolvedExperience, and any new node title/summary) MUST be written in clear, beginner-friendly English.'
+    : '注意：所有解释文字一律使用通俗易懂的简体中文。';
   const nodeCatalog = params.existingNodes
     .map((n) => `- id: "${n.id}" | 语言: ${n.language} | 层级: ${n.layer} | 标题: ${n.title}`)
     .join('\n');
@@ -125,7 +131,7 @@ export function buildErrorAnalysisMessages(params: {
     }
   ]
 }
-注意：如果已有节点已经能准确覆盖，请让 newNodes 为空数组 []。所有文字一律使用简体中文。`;
+注意：如果已有节点已经能准确覆盖，请让 newNodes 为空数组 []。${langRule}`;
 
   const userPrompt = `【编程语言】${params.language}
 【文件与行号】${params.filePath}${params.line ? ` (第 ${params.line} 行)` : ''}
@@ -162,7 +168,12 @@ export function buildReviewQuestionMessages(params: {
   previousQuestions?: Array<{ type: ReviewQuestionType; prompt: string; codeSnippet: string }>;
   relatedNodeTitles?: string[];
   variationSeed?: string;
+  uiLang?: UiLanguage;
 }): ChatMessage[] {
+  const isEn = params.uiLang === 'en';
+  const langRule = isEn
+    ? 'IMPORTANT: Write prompt, options labels, hint, and explanation in clear, beginner-friendly English.'
+    : '所有题目文案、选项、提示与解析一律使用简体中文。';
   const mistakeText =
     params.recentMistakes.length > 0
       ? params.recentMistakes
@@ -217,7 +228,7 @@ export function buildReviewQuestionMessages(params: {
   "hint": "新手卡住时可查看的一句话提示（不直接泄露答案）",
   "explanation": "提交后的通俗原理解析（简体中文）"
 }
-注意：当 type 为 "mini_fix" 时，options 请省略或设为空数组 []。`;
+注意：当 type 为 "mini_fix" 时，options 请省略或设为空数组 []。${langRule}`;
 
   const userPrompt = `【待复习知识点】${params.node.title}（语言：${params.node.language}）
 【概念说明】${params.node.summary}
@@ -244,7 +255,9 @@ export function buildGradeAnswerMessages(params: {
   codeSnippet: string;
   expectedAnswer: string;
   userAnswer: string;
+  uiLang?: UiLanguage;
 }): ChatMessage[] {
+  const isEn = params.uiLang === 'en';
   return [
     {
       role: 'system',
@@ -253,7 +266,7 @@ export function buildGradeAnswerMessages(params: {
 {
   "passed": true 或 false,
   "score": 0 到 100 的整数（>= 70 视为通过）,
-  "feedback": "面向新手的鼓励式点评与具体修正说明（简体中文，2~4 句话）"
+  "feedback": "${isEn ? 'Encouraging beginner-friendly feedback in English (2-4 sentences).' : '面向新手的鼓励式点评与具体修正说明（简体中文，2~4 句话）'}"
 }`,
     },
     {
@@ -278,7 +291,9 @@ export function buildFollowUpMessages(params: {
   mistake?: MistakeRecord | null;
   history?: Array<{ role: 'user' | 'assistant'; content: string }>;
   question: string;
+  uiLang?: UiLanguage;
 }): ChatMessage[] {
+  const isEn = params.uiLang === 'en';
   const contextParts: string[] = [];
   if (params.node) {
     contextParts.push(`当前讨论知识点：「${params.node.title}」（${params.node.summary}）`);
@@ -292,7 +307,9 @@ export function buildFollowUpMessages(params: {
   const messages: ChatMessage[] = [
     {
       role: 'system',
-      content: `你是面向零基础新手的编程导师 CodeMentor。请全程使用简体中文、通俗易懂的口吻回答追问，善用生活比喻，避免堆砌晦涩术语。\n${contextParts.join('\n\n')}`,
+      content: isEn
+        ? `You are CodeMentor, a patient programming tutor for beginners. Reply in clear, friendly English with simple everyday analogies.\n${contextParts.join('\n\n')}`
+        : `你是面向零基础新手的编程导师 CodeMentor。请全程使用简体中文、通俗易懂的口吻回答追问，善用生活比喻，避免堆砌晦涩术语。\n${contextParts.join('\n\n')}`,
     },
   ];
 

@@ -295,4 +295,125 @@ describe('CodeMentor Core 端到端闭环验证', () => {
     const mdText = await mdRes.text();
     assert.ok(mdText.includes('CodeMentor'));
   });
+
+  it('6. 多模型原生协议（Google Gemini / Anthropic Claude）与内置 7 大预设实测', async () => {
+    const modelsRes = await apiFetch('/api/models');
+    const modelsData = (await modelsRes.json()) as {
+      presets: Array<{ id: string; provider: string }>;
+    };
+    const ids = new Set(modelsData.presets.map((p) => p.id));
+    for (const expectedId of [
+      'deepseek-chat',
+      'google-gemini',
+      'anthropic-claude',
+      'qwen-dashscope',
+      'kimi-moonshot',
+      'openai-gpt',
+      'ollama-local',
+    ]) {
+      assert.ok(ids.has(expectedId), `应内置主流模型预设: ${expectedId}`);
+    }
+
+    // 启动本地 Mock Gemini + Claude 原生协议端点
+    let geminiHeaderKey = '';
+    let claudeHeaderKey = '';
+    let claudeVersion = '';
+    const multiServer = http.createServer(async (req, res) => {
+      if (req.url?.includes(':generateContent')) {
+        geminiHeaderKey = String(req.headers['x-goog-api-key'] || '');
+        res.writeHead(200, { 'Content-Type': 'application/json' });
+        res.end(
+          JSON.stringify({
+            candidates: [{ content: { parts: [{ text: 'OK from Gemini' }] } }],
+          }),
+        );
+        return;
+      }
+      if (req.url?.endsWith('/messages')) {
+        claudeHeaderKey = String(req.headers['x-api-key'] || '');
+        claudeVersion = String(req.headers['anthropic-version'] || '');
+        res.writeHead(200, { 'Content-Type': 'application/json' });
+        res.end(
+          JSON.stringify({
+            content: [{ type: 'text', text: 'OK from Claude' }],
+          }),
+        );
+        return;
+      }
+      res.writeHead(404);
+      res.end();
+    });
+    await new Promise<void>((resolve) => multiServer.listen(0, '127.0.0.1', () => resolve()));
+    const addr = multiServer.address();
+    const port = typeof addr === 'object' && addr ? addr.port : 0;
+
+    try {
+      // 验证 Gemini 原生协议（x-goog-api-key 走请求头而非 URL）
+      await apiFetch('/api/models', {
+        method: 'POST',
+        body: JSON.stringify({
+          id: 'test-gemini',
+          name: 'Test Gemini',
+          provider: 'gemini',
+          baseUrl: `http://127.0.0.1:${port}/v1beta`,
+          model: 'gemini-2.5-flash',
+          apiKey: 'AIza-mock-gemini-key',
+          isActive: true,
+        }),
+      });
+      const gTest = (await (await apiFetch('/api/models/test', { method: 'POST' })).json()) as {
+        ok: boolean;
+        message: string;
+      };
+      assert.equal(gTest.ok, true);
+      assert.equal(geminiHeaderKey, 'AIza-mock-gemini-key');
+
+      // 验证 Claude 原生协议（x-api-key + anthropic-version）
+      await apiFetch('/api/models', {
+        method: 'POST',
+        body: JSON.stringify({
+          id: 'test-claude',
+          name: 'Test Claude',
+          provider: 'anthropic',
+          baseUrl: `http://127.0.0.1:${port}/v1`,
+          model: 'claude-sonnet-4-20250514',
+          apiKey: 'sk-ant-mock-claude-key',
+          isActive: true,
+        }),
+      });
+      const cTest = (await (await apiFetch('/api/models/test', { method: 'POST' })).json()) as {
+        ok: boolean;
+        message: string;
+      };
+      assert.equal(cTest.ok, true);
+      assert.equal(claudeHeaderKey, 'sk-ant-mock-claude-key');
+      assert.equal(claudeVersion, '2023-06-01');
+    } finally {
+      await new Promise<void>((resolve) => multiServer.close(() => resolve()));
+    }
+  });
+
+  it('7. 英文模式（uiLang=en）应返回英文新手讲解提示', async () => {
+    // 切换到一个无 Key 的预设触发英文兜底讲解
+    await apiFetch('/api/models/deepseek-chat/activate', { method: 'POST' });
+    const res = await apiFetch('/api/errors/analyze', {
+      method: 'POST',
+      body: JSON.stringify({
+        language: 'python',
+        filePath: 'en_demo.py',
+        line: 3,
+        errorMessage: 'IndexError: list index out of range',
+        codeContext: 'a = [1, 2]\nprint(a[5])',
+        source: 'runtime',
+        editor: 'web',
+        uiLang: 'en',
+        forceRefresh: true,
+      }),
+    });
+    assert.equal(res.status, 200);
+    const data = (await res.json()) as {
+      mistake: { explanation: { plainTranslation: string } };
+    };
+    assert.ok(data.mistake.explanation.plainTranslation.includes('An error occurred'));
+  });
 });

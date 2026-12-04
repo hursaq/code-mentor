@@ -15,6 +15,7 @@ import {
   type SaveModelPresetRequest,
   type SubmitReviewRequest,
   type SupportedLanguage,
+  type UiLanguage,
 } from '@code-mentor/shared';
 import { SecretStore } from './config/secretStore.js';
 import { MentorDatabase } from './db/database.js';
@@ -263,6 +264,7 @@ export async function startCoreServer(
             codeContext: body.codeContext || '',
             source: body.source || 'manual',
             editor: body.editor || 'web',
+            uiLang: body.uiLang,
             forceRefresh: body.forceRefresh,
           });
           broadcast({
@@ -348,6 +350,7 @@ export async function startCoreServer(
             nodeId?: string;
             language?: SupportedLanguage;
             preferredType?: ReviewQuestionType;
+            uiLang?: UiLanguage;
           }>(req);
           const question = await reviewService.generateReviewQuestion(body);
           sendJson(res, 200, { question });
@@ -361,7 +364,11 @@ export async function startCoreServer(
             sendJson(res, 400, { error: '缺少 questionId' });
             return;
           }
-          const result = await reviewService.submitAnswer(body.questionId, body.answer || '');
+          const result = await reviewService.submitAnswer(
+            body.questionId,
+            body.answer || '',
+            body.uiLang,
+          );
           const graph = graphService.getGraphSnapshot();
           const queue = reviewService.getReviewQueue();
           broadcast({

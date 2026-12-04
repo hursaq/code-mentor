@@ -4,6 +4,7 @@ import type {
   SupportedLanguage,
 } from '@code-mentor/shared';
 import type { MentorApiClient } from './api.js';
+import { getUiLang, localizeNodeTitle, t } from './i18n.js';
 
 function escapeHtml(text: string): string {
   return text
@@ -48,6 +49,10 @@ export class ExplainView {
     this.render();
   }
 
+  rerender(): void {
+    this.render();
+  }
+
   private render(): void {
     this.renderList();
     if (this.showManualForm) {
@@ -56,12 +61,7 @@ export class ExplainView {
     }
     const current = this.mistakes.find((m) => m.id === this.selectedId) || this.mistakes[0];
     if (!current) {
-      this.detailEl.innerHTML = `
-        <div class="empty-state">
-          <p>还没有记录到报错。</p>
-          <p>在 VS Code 保存出错代码、通过 CLI 监听老旧编辑器目录，或点击左上角「+ 手动贴报错」即可体验四段式新手教学与自我进化记忆。</p>
-        </div>
-      `;
+      this.detailEl.innerHTML = `<div class="empty-state"><p>${escapeHtml(t('emptyMistakes'))}</p></div>`;
       return;
     }
     this.selectedId = current.id;
@@ -70,16 +70,17 @@ export class ExplainView {
 
   private renderList(): void {
     if (this.mistakes.length === 0) {
-      this.listEl.innerHTML = `<div class="empty-state">暂无错题记忆</div>`;
+      this.listEl.innerHTML = `<div class="empty-state">${escapeHtml(t('noMistakeMemory'))}</div>`;
       return;
     }
+    const locale = getUiLang() === 'en' ? 'en-US' : 'zh-CN';
     this.listEl.innerHTML = this.mistakes
       .map(
         (m) => `
       <div class="list-card ${!this.showManualForm && m.id === this.selectedId ? 'active' : ''}" data-id="${escapeHtml(m.id)}">
         <div class="list-card-top">
           <span class="lang-tag">${escapeHtml(m.language)}</span>
-          <span class="list-card-meta">${m.occurrences > 1 ? `复发 ×${m.occurrences}` : new Date(m.updatedAt).toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' })}</span>
+          <span class="list-card-meta">${m.occurrences > 1 ? `×${m.occurrences}` : new Date(m.updatedAt).toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' })}</span>
         </div>
         <div class="list-card-title">${escapeHtml(m.explanation.plainTranslation || m.errorMessage)}</div>
         <div class="list-card-meta">${escapeHtml(m.filePath)}${m.line ? `:${m.line}` : ''}</div>
@@ -101,12 +102,12 @@ export class ExplainView {
     this.detailEl.innerHTML = `
       <div class="card">
         <div class="card-title">
-          <span>手动提交代码报错（兼容任意老旧编辑器）</span>
-          <button id="btn-cancel-manual" class="btn-subtle">返回错题列表</button>
+          <span>${escapeHtml(t('manualCardTitle'))}</span>
+          <button id="btn-cancel-manual" class="btn-subtle">${escapeHtml(t('btnBackList'))}</button>
         </div>
         <div class="form-grid">
           <div class="form-field">
-            <label>编程语言</label>
+            <label>${escapeHtml(t('labelProgLang'))}</label>
             <select id="manual-lang" class="input">
               <option value="c">C / C++</option>
               <option value="python">Python</option>
@@ -114,19 +115,19 @@ export class ExplainView {
             </select>
           </div>
           <div class="form-field">
-            <label>文件名（可选）</label>
-            <input id="manual-file" class="input" placeholder="例如 main.c / app.py / Main.java" value="demo.c" />
+            <label>${escapeHtml(t('labelFileName'))}</label>
+            <input id="manual-file" class="input" placeholder="main.c / app.py / Main.java" value="demo.c" />
           </div>
         </div>
         <div class="form-field">
-          <label>编译器 / 终端报错信息（必填）</label>
-          <textarea id="manual-error" class="textarea" placeholder="把 Dev-C++ / 终端 / 编辑器里的报错粘贴到这里..."></textarea>
+          <label>${escapeHtml(t('labelErrorMsg'))}</label>
+          <textarea id="manual-error" class="textarea" placeholder="${escapeHtml(t('placeholderError'))}"></textarea>
         </div>
         <div class="form-field">
-          <label>出错附近的代码片段</label>
-          <textarea id="manual-code" class="textarea" style="min-height: 120px" placeholder="粘贴出错的几行代码，导师会按新手视角一步步讲透..."></textarea>
+          <label>${escapeHtml(t('labelCodeSnippet'))}</label>
+          <textarea id="manual-code" class="textarea" style="min-height: 120px" placeholder="${escapeHtml(t('placeholderCode'))}"></textarea>
         </div>
-        <button id="btn-submit-manual" class="btn-primary">开始新手讲解并写入知识图谱</button>
+        <button id="btn-submit-manual" class="btn-primary">${escapeHtml(t('btnAnalyzeNow'))}</button>
       </div>
     `;
 
@@ -147,12 +148,12 @@ export class ExplainView {
         this.detailEl.querySelector<HTMLTextAreaElement>('#manual-code')?.value || '';
 
       if (!errorMessage) {
-        this.hooks.notify('请先粘贴报错信息');
+        this.hooks.notify(t('toastNeedError'));
         return;
       }
 
       btn.disabled = true;
-      btn.textContent = '导师正在结合你的历史经验分析中...';
+      btn.textContent = t('btnAnalyzing');
       try {
         const res = await this.api.analyzeError({
           language,
@@ -166,12 +167,12 @@ export class ExplainView {
         this.showManualForm = false;
         this.selectedId = res.mistake.id;
         this.hooks.onAnalyzed(res.mistake);
-        this.hooks.notify('讲解完成，已自动更新知识图谱与经验记忆！');
+        this.hooks.notify(t('toastAnalyzed'));
       } catch (err) {
-        this.hooks.notify(err instanceof Error ? err.message : '分析失败');
+        this.hooks.notify(err instanceof Error ? err.message : 'Error');
       } finally {
         btn.disabled = false;
-        btn.textContent = '开始新手讲解并写入知识图谱';
+        btn.textContent = t('btnAnalyzeNow');
       }
     });
   }
@@ -181,7 +182,7 @@ export class ExplainView {
     const nodeChips = m.nodeIds
       .map((id) => {
         const node = this.hooks.getNodeById(id);
-        const title = node ? node.title : id;
+        const title = node ? localizeNodeTitle(node) : id;
         return `<button class="node-chip" data-node="${escapeHtml(id)}">↗ ${escapeHtml(title)}</button>`;
       })
       .join('');
@@ -191,7 +192,7 @@ export class ExplainView {
     this.detailEl.innerHTML = `
       <div class="card card-amber">
         <div class="card-title">
-          <span>① 人话翻译报错 ${exp.isFallback ? '· 本地规则模式' : '· AI 新手导师'}</span>
+          <span>${escapeHtml(t('sec1Title'))} · ${escapeHtml(exp.isFallback ? t('modeFallback') : t('modeAi'))}</span>
           <span class="lang-tag">${escapeHtml(m.language)} · ${escapeHtml(m.filePath)}${m.line ? `:${m.line}` : ''}</span>
         </div>
         <p class="lead-text">${escapeHtml(exp.plainTranslation)}</p>
@@ -200,45 +201,45 @@ export class ExplainView {
 
       <div class="card">
         <div class="card-title">
-          <span>② 底层原因拆解（为什么计算机会报错？）</span>
-          ${m.nodeIds[0] ? `<button class="btn-subtle" id="btn-review-this" data-node="${escapeHtml(m.nodeIds[0])}">立即测验此知识点</button>` : ''}
+          <span>${escapeHtml(t('sec2Title'))}</span>
+          ${m.nodeIds[0] ? `<button class="btn-subtle" id="btn-review-this" data-node="${escapeHtml(m.nodeIds[0])}">${escapeHtml(t('btnCheckThis'))}</button>` : ''}
         </div>
         <p class="body-text">${escapeHtml(exp.rootCause)}</p>
         <div class="chip-row">${nodeChips}</div>
       </div>
 
       <div class="card">
-        <div class="card-title"><span>③ 一步步修改思路（先自己试着改）</span></div>
+        <div class="card-title"><span>${escapeHtml(t('sec3Title'))}</span></div>
         <ol class="step-list">
           ${exp.fixSteps.map((s) => `<li>${escapeHtml(s)}</li>`).join('')}
         </ol>
         <div class="pitfall-box" style="margin-top: 12px">
-          <strong>防踩坑口诀：</strong>${escapeHtml(exp.pitfallTip)}
+          <strong>${escapeHtml(t('pitfallPrefix'))}</strong>${escapeHtml(exp.pitfallTip)}
         </div>
       </div>
 
       <div class="card">
         <div class="card-title">
-          <span>④ 参考修复对比（Diff · 默认折叠防直接抄答案）</span>
-          <button id="btn-toggle-diff" class="btn-subtle">展开参考代码</button>
+          <span>${escapeHtml(t('sec4Title'))}</span>
+          <button id="btn-toggle-diff" class="btn-subtle">${escapeHtml(t('btnExpandDiff'))}</button>
         </div>
         <div id="diff-panel" class="hidden">
           <p class="body-text" style="margin-bottom:8px">${escapeHtml(exp.diffSummary)}</p>
           <div class="diff-grid">
             <div>
-              <div class="diff-label bad">− 报错原片段</div>
+              <div class="diff-label bad">${escapeHtml(t('diffBad'))}</div>
               <pre class="code-block">${escapeHtml(exp.originalCodeSnippet || m.codeContext)}</pre>
             </div>
             <div>
-              <div class="diff-label good">+ 参考修复片段</div>
-              <pre class="code-block">${escapeHtml(exp.fixedCodeSnippet || '// 暂无参考代码')}</pre>
+              <div class="diff-label good">${escapeHtml(t('diffGood'))}</div>
+              <pre class="code-block">${escapeHtml(exp.fixedCodeSnippet || '// N/A')}</pre>
             </div>
           </div>
         </div>
       </div>
 
       <div class="card">
-        <div class="card-title"><span>没听懂？继续向导师追问</span></div>
+        <div class="card-title"><span>${escapeHtml(t('followUpTitle'))}</span></div>
         <div id="followup-log" class="followup-log">
           ${history
             .map(
@@ -248,8 +249,8 @@ export class ExplainView {
             .join('')}
         </div>
         <div class="followup-box">
-          <input id="followup-input" class="input" placeholder="例如：能举一个更简单的生活例子吗？为什么这里不能直接写 == ？" />
-          <button id="btn-send-followup" class="btn-primary">追问</button>
+          <input id="followup-input" class="input" placeholder="${escapeHtml(t('followUpPlaceholder'))}" />
+          <button id="btn-send-followup" class="btn-primary">${escapeHtml(t('btnSendFollowUp'))}</button>
         </div>
       </div>
     `;
@@ -273,7 +274,7 @@ export class ExplainView {
     toggleBtn?.addEventListener('click', () => {
       if (!diffPanel) return;
       const isHidden = diffPanel.classList.toggle('hidden');
-      toggleBtn.textContent = isHidden ? '展开参考代码' : '收起参考代码';
+      toggleBtn.textContent = isHidden ? t('btnExpandDiff') : t('btnCollapseDiff');
     });
 
     // 追问发送
@@ -288,7 +289,7 @@ export class ExplainView {
       this.chatLogs.set(m.id, logs);
       input.value = '';
       btn.disabled = true;
-      btn.textContent = '思考中...';
+      btn.textContent = t('btnThinking');
       this.renderMistakeDetail(m);
 
       try {
@@ -303,7 +304,7 @@ export class ExplainView {
       } catch (err) {
         logs.push({
           role: 'assistant',
-          content: `追问失败：${err instanceof Error ? err.message : String(err)}`,
+          content: `${err instanceof Error ? err.message : String(err)}`,
         });
       } finally {
         this.renderMistakeDetail(m);

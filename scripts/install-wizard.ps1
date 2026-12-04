@@ -8,7 +8,8 @@ $ErrorActionPreference = 'Stop'
 $ScriptDir = Split-Path -Parent $MyInvocation.MyCommand.Path
 $RepoRoot = Split-Path -Parent $ScriptDir
 
-$VsCodeVsix = Join-Path $RepoRoot 'packages\vscode-ext\code-mentor-vscode-0.1.0.vsix'
+$VsCodeVsixItem = Get-ChildItem (Join-Path $RepoRoot 'packages\vscode-ext') -Filter 'code-mentor-vscode-*.vsix' -ErrorAction SilentlyContinue | Sort-Object LastWriteTime -Descending | Select-Object -First 1
+$VsCodeVsix = if ($VsCodeVsixItem) { $VsCodeVsixItem.FullName } else { Join-Path $RepoRoot 'packages\vscode-ext\code-mentor-vscode-0.2.0.vsix' }
 $VsStudioVsix = Join-Path $RepoRoot 'packages\vs-ext\bin\Release\net472\CodeMentor.VS.vsix'
 $CliEntry = Join-Path $RepoRoot 'packages\cli\dist\index.js'
 

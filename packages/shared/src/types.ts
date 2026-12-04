@@ -1,6 +1,12 @@
 /** 支持的编程语言（general 表示跨语言通用底层概念） */
 export type SupportedLanguage = 'c' | 'python' | 'java' | 'general';
 
+/** 界面与 AI 讲解输出语言 */
+export type UiLanguage = 'zh' | 'en';
+
+/** 大模型接口协议类型 */
+export type ModelProvider = 'openai' | 'gemini' | 'anthropic';
+
 /** 错误捕获来源 */
 export type ErrorSource = 'diagnostic' | 'compile' | 'runtime' | 'manual';
 
@@ -23,6 +29,8 @@ export interface AnalyzeErrorRequest {
   codeContext: string;
   source: ErrorSource;
   editor: EditorKind;
+  /** 界面与讲解输出语言（默认 zh） */
+  uiLang?: UiLanguage;
   /** 若为 true，跳过短时去重缓存重新调用模型 */
   forceRefresh?: boolean;
 }
@@ -170,6 +178,7 @@ export interface ReviewQuestion {
 export interface SubmitReviewRequest {
   questionId: string;
   answer: string;
+  uiLang?: UiLanguage;
 }
 
 /** 微测验判题反馈与状态变更 */
@@ -190,13 +199,15 @@ export interface FollowUpRequest {
   nodeId?: string;
   mistakeId?: string;
   question: string;
+  uiLang?: UiLanguage;
   history?: Array<{ role: 'user' | 'assistant'; content: string }>;
 }
 
-/** OpenAI 兼容模型预设（向前端展示时严格脱敏，绝不回传明文 Key） */
+/** 大模型预设（向前端展示时严格脱敏，绝不回传明文 Key） */
 export interface ModelPresetPublic {
   id: string;
   name: string;
+  provider: ModelProvider;
   baseUrl: string;
   model: string;
   hasApiKey: boolean;
@@ -208,6 +219,7 @@ export interface ModelPresetPublic {
 export interface SaveModelPresetRequest {
   id?: string;
   name: string;
+  provider?: ModelProvider;
   baseUrl: string;
   model: string;
   /** 留空表示保持原有 Key 不变 */
