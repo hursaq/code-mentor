@@ -1,0 +1,27 @@
+{
+  "name": "code-mentor-monorepo",
+  "version": "0.1.0",
+  "private": true,
+  "description": "面向编程新手的跨编辑器 AI 错题讲解、知识图谱与复习系统",
+  "workspaces": [
+    "packages/*"
+  ],
+  "scripts": {
+    "build:shared": "npm --workspace @code-mentor/shared run build",
+    "build:core": "npm --workspace @code-mentor/core run build",
+    "build:web": "npm --workspace @code-mentor/web run build",
+    "build:cli": "npm --workspace @code-mentor/cli run build",
+    "build:vscode": "npm --workspace code-mentor-vscode run build",
+    "build:vs": "powershell -NoProfile -Command \"& ((& \\\"${env:ProgramFiles(x86)}\\Microsoft Visual Studio\\Installer\\vswhere.exe\\\" -latest -property installationPath) + '\\MSBuild\\Current\\Bin\\MSBuild.exe') packages\\vs-ext\\CodeMentor.VS.csproj /t:Build /p:Configuration=Release /v:minimal\"",
+    "install:wizard": "powershell -NoProfile -ExecutionPolicy Bypass -STA -File scripts/install-wizard.ps1",
+    "build": "npm run build:shared && npm run build:web && npm run build:core && npm run build:cli && npm run build:vscode",
+    "typecheck": "npm --workspace @code-mentor/shared run typecheck && npm --workspace @code-mentor/core run typecheck && npm --workspace @code-mentor/web run typecheck && npm --workspace @code-mentor/cli run typecheck && npm --workspace code-mentor-vscode run typecheck",
+    "test": "npm --workspace @code-mentor/core run test",
+    "start": "node packages/core/dist/index.js"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "esbuild": "^0.25.0",
+    "typescript": "^5.8.2"
+  }
+}

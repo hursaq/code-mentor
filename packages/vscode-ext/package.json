@@ -1,0 +1,109 @@
+{
+  "name": "code-mentor-vscode",
+  "displayName": "CodeMentor — 新手 AI 错题讲解与知识图谱",
+  "description": "面向编程新手的 AI 错题分层讲解、自我进化经验记忆、知识图谱与间隔重复复习插件（支持 C / Python / Java，接入 DeepSeek / GPT 等 OpenAI 兼容模型）",
+  "version": "0.1.0",
+  "publisher": "codementor-local",
+  "engines": {
+    "vscode": "^1.90.0"
+  },
+  "categories": [
+    "Education",
+    "Linters",
+    "Other"
+  ],
+  "activationEvents": [
+    "onLanguage:c",
+    "onLanguage:cpp",
+    "onLanguage:python",
+    "onLanguage:java",
+    "onView:codeMentor.sidebarView",
+    "onCommand:codeMentor.openGraph",
+    "onCommand:codeMentor.openReview",
+    "onCommand:codeMentor.explainCurrentError",
+    "onCommand:codeMentor.setApiKey"
+  ],
+  "main": "./dist/extension.js",
+  "contributes": {
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "codeMentorContainer",
+          "title": "CodeMentor 新手导师",
+          "icon": "media/icon.svg"
+        }
+      ]
+    },
+    "views": {
+      "codeMentorContainer": [
+        {
+          "type": "webview",
+          "id": "codeMentor.sidebarView",
+          "name": "导师看板与图谱"
+        }
+      ]
+    },
+    "commands": [
+      {
+        "command": "codeMentor.openGraph",
+        "title": "CodeMentor: 打开知识图谱"
+      },
+      {
+        "command": "codeMentor.openReview",
+        "title": "CodeMentor: 复习历史易错知识点"
+      },
+      {
+        "command": "codeMentor.explainCurrentError",
+        "title": "CodeMentor: 新手讲解当前报错"
+      },
+      {
+        "command": "codeMentor.setApiKey",
+        "title": "CodeMentor: 安全设置模型 API Key"
+      },
+      {
+        "command": "codeMentor.openSettings",
+        "title": "CodeMentor: 打开模型与备份设置"
+      }
+    ],
+    "menus": {
+      "editor/context": [
+        {
+          "command": "codeMentor.explainCurrentError",
+          "when": "editorLangId == c || editorLangId == cpp || editorLangId == python || editorLangId == java",
+          "group": "navigation"
+        }
+      ]
+    },
+    "configuration": {
+      "title": "CodeMentor",
+      "properties": {
+        "codeMentor.corePort": {
+          "type": "number",
+          "default": 4789,
+          "description": "CodeMentor 本地核心引擎监听端口（仅绑定 127.0.0.1）"
+        },
+        "codeMentor.autoAnalyzeOnSave": {
+          "type": "boolean",
+          "default": true,
+          "description": "保存 C / C++ / Python / Java 文件存在语法或类型报错时自动触发新手讲解"
+        },
+        "codeMentor.autoStartCore": {
+          "type": "boolean",
+          "default": true,
+          "description": "激活插件时自动检测并在后台拉起本地核心引擎"
+        }
+      }
+    }
+  },
+  "scripts": {
+    "build": "node build.mjs",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "package": "node package-vsix.mjs"
+  },
+  "devDependencies": {
+    "@types/vscode": "^1.90.0"
+  },
+  "dependencies": {
+    "@code-mentor/shared": "*"
+  }
+}

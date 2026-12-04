@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CodeMentor — 新手编程导师与知识图谱</title>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <!-- 顶部极简导航栏 -->
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-title">CodeMentor</span>
+        <span class="brand-live">
+          <span id="conn-dot" class="conn-dot"></span>
+          live — 状态由你的错题与检验结果实时驱动
+        </span>
+      </div>
+
+      <nav class="nav-tabs" role="tablist">
+        <button class="nav-tab active" data-tab="graph">知识图谱</button>
+        <button class="nav-tab" data-tab="explain">
+          新手讲解
+          <span id="badge-mistakes" class="tab-badge hidden">0</span>
+        </button>
+        <button class="nav-tab" data-tab="review">
+          易错复习
+          <span id="badge-review" class="tab-badge warn hidden">0</span>
+        </button>
+        <button class="nav-tab" data-tab="settings">模型设置</button>
+      </nav>
+
+      <div class="topbar-right">
+        <select id="lang-filter" class="lang-select" title="按语言筛选图谱与记录">
+          <option value="">全部语言</option>
+          <option value="c">C / C++</option>
+          <option value="python">Python</option>
+          <option value="java">Java</option>
+        </select>
+      </div>
+    </header>
+
+    <!-- 主内容区 -->
+    <main class="main-stage">
+      <!-- 1. 知识图谱视图（1:1 呼应参考图风格） -->
+      <section id="view-graph" class="view-pane active">
+        <div class="graph-canvas-wrap" id="graph-wrap">
+          <div class="graph-legend">
+            <span class="legend-item"><i class="dot mastered"></i>已掌握</span>
+            <span class="legend-item"><i class="dot focus"></i>当前卡点</span>
+            <span class="legend-item"><i class="dot weak"></i>易错薄弱</span>
+            <span class="legend-item"><i class="dot reviewing"></i>巩固中</span>
+            <span class="legend-item"><i class="dot untouched"></i>未触及</span>
+          </div>
+
+          <svg id="graph-svg" class="graph-svg" aria-label="知识图谱有向图"></svg>
+
+          <div class="graph-hint">拖拽平移 · 滚轮缩放 · 点击节点查看错题与测验</div>
+
+          <div class="graph-controls">
+            <button id="btn-zoom-out" class="ctrl-btn" title="缩小">−</button>
+            <button id="btn-zoom-reset" class="ctrl-btn" title="居中复位">⊡</button>
+            <button id="btn-zoom-in" class="ctrl-btn" title="放大">+</button>
+          </div>
+        </div>
+
+        <!-- 节点详情侧边抽屉 -->
+        <aside id="node-drawer" class="node-drawer hidden">
+          <div class="drawer-header">
+            <div>
+              <div id="drawer-status-pill" class="status-pill">未触及</div>
+              <h2 id="drawer-title" class="drawer-title">节点标题</h2>
+            </div>
+            <button id="drawer-close" class="icon-close" title="关闭">✕</button>
+          </div>
+          <div id="drawer-body" class="drawer-body"></div>
+        </aside>
+      </section>
+
+      <!-- 2. 新手错题讲解视图 -->
+      <section id="view-explain" class="view-pane">
+        <div class="split-layout">
+          <aside class="side-list">
+            <div class="side-list-header">
+              <h3>错题记忆时间线</h3>
+              <button id="btn-open-manual" class="btn-subtle">+ 手动贴报错</button>
+            </div>
+            <div id="mistake-list" class="list-scroll"></div>
+          </aside>
+          <div id="explain-detail" class="detail-pane"></div>
+        </div>
+      </section>
+
+      <!-- 3. 易错点间隔重复复习视图 -->
+      <section id="view-review" class="view-pane">
+        <div class="split-layout">
+          <aside class="side-list">
+            <div class="side-list-header">
+              <h3>今日待复习队列</h3>
+              <button id="btn-refresh-review" class="btn-subtle">刷新</button>
+            </div>
+            <div id="review-queue-list" class="list-scroll"></div>
+          </aside>
+          <div id="review-stage" class="detail-pane"></div>
+        </div>
+      </section>
+
+      <!-- 4. 模型设置与数据备份视图 -->
+      <section id="view-settings" class="view-pane">
+        <div id="settings-container" class="settings-container"></div>
+      </section>
+    </main>
+
+    <!-- 轻量全局提示条 -->
+    <div id="toast" class="toast hidden"></div>
+  </div>
+  <script src="./app.js"></script>
+</body>
+</html>

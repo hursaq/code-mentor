@@ -1,0 +1,13 @@
+{
+  "name": "@code-mentor/web",
+  "version": "0.1.0",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "build": "node build.mjs",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "@code-mentor/shared": "*"
+  }
+}

@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="utf-8"?>
+<CommandTable xmlns="http://schemas.microsoft.com/VisualStudio/2005-10-18/CommandTable" xmlns:xs="http://www.w3.org/2001/XMLSchema">
+  <Extern href="stdidcmd.h" />
+  <Extern href="vsshlids.h" />
+
+  <Commands package="guidCodeMentorPackage">
+    <Menus>
+      <Menu guid="guidCodeMentorCmdSet" id="CodeMentorTopMenu" priority="0x0100" type="Menu">
+        <Parent guid="guidSHLMainMenu" id="IDM_VS_MENU_TOOLS" />
+        <Strings>
+          <ButtonText>CodeMentor 新手导师</ButtonText>
+        </Strings>
+      </Menu>
+    </Menus>
+
+    <Groups>
+      <Group guid="guidCodeMentorCmdSet" id="CodeMentorMenuGroup" priority="0x0100">
+        <Parent guid="guidCodeMentorCmdSet" id="CodeMentorTopMenu" />
+      </Group>
+    </Groups>
+
+    <Buttons>
+      <!-- 视图 -> 其他窗口 -> CodeMentor 看板 -->
+      <Button guid="guidCodeMentorCmdSet" id="CmdOpenToolWindow" priority="0x0100" type="Button">
+        <Parent guid="guidSHLMainMenu" id="IDG_VS_WNDO_OTRWNDWS1" />
+        <Strings>
+          <ButtonText>CodeMentor 新手导师与知识图谱</ButtonText>
+        </Strings>
+      </Button>
+
+      <!-- 工具 -> CodeMentor 新手导师 -> 打开知识图谱 -->
+      <Button guid="guidCodeMentorCmdSet" id="CmdOpenGraph" priority="0x0100" type="Button">
+        <Parent guid="guidCodeMentorCmdSet" id="CodeMentorMenuGroup" />
+        <Strings>
+          <ButtonText>打开知识图谱</ButtonText>
+        </Strings>
+      </Button>
+
+      <!-- 工具 -> CodeMentor 新手导师 -> 讲解当前错误 -->
+      <Button guid="guidCodeMentorCmdSet" id="CmdExplainCurrent" priority="0x0110" type="Button">
+        <Parent guid="guidCodeMentorCmdSet" id="CodeMentorMenuGroup" />
+        <Strings>
+          <ButtonText>新手讲解当前报错</ButtonText>
+        </Strings>
+      </Button>
+
+      <!-- 工具 -> CodeMentor 新手导师 -> 复习易错知识点 -->
+      <Button guid="guidCodeMentorCmdSet" id="CmdOpenReview" priority="0x0120" type="Button">
+        <Parent guid="guidCodeMentorCmdSet" id="CodeMentorMenuGroup" />
+        <Strings>
+          <ButtonText>复习历史易错知识点</ButtonText>
+        </Strings>
+      </Button>
+
+      <!-- 工具 -> CodeMentor 新手导师 -> 模型与备份设置 -->
+      <Button guid="guidCodeMentorCmdSet" id="CmdOpenSettings" priority="0x0130" type="Button">
+        <Parent guid="guidCodeMentorCmdSet" id="CodeMentorMenuGroup" />
+        <Strings>
+          <ButtonText>模型与 API Key 设置</ButtonText>
+        </Strings>
+      </Button>
+    </Buttons>
+  </Commands>
+
+  <Symbols>
+    <GuidSymbol name="guidCodeMentorPackage" value="{8F2A91B4-4E53-4C1A-9E32-27A6C1D0B411}" />
+    <GuidSymbol name="guidCodeMentorCmdSet" value="{5A71D833-2E4C-4F92-88B7-69E4A03C1D72}">
+      <IDSymbol name="CodeMentorTopMenu" value="0x1010" />
+      <IDSymbol name="CodeMentorMenuGroup" value="0x1020" />
+      <IDSymbol name="CmdOpenToolWindow" value="0x0100" />
+      <IDSymbol name="CmdOpenGraph" value="0x0101" />
+      <IDSymbol name="CmdExplainCurrent" value="0x0102" />
+      <IDSymbol name="CmdOpenReview" value="0x0103" />
+      <IDSymbol name="CmdOpenSettings" value="0x0104" />
+    </GuidSymbol>
+  </Symbols>
+</CommandTable>

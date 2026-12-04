@@ -1,0 +1,35 @@
+<UserControl x:Class="CodeMentor.VS.MentorToolWindowControl"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:wv2="clr-namespace:Microsoft.Web.WebView2.Wpf;assembly=Microsoft.Web.WebView2.Wpf"
+             Background="#0E0F11">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <!-- 顶部极简快捷工具条 -->
+        <Border Grid.Row="0" Background="#141619" BorderBrush="#262A31" BorderThickness="0,0,0,1" Padding="8,5">
+            <DockPanel LastChildFill="False">
+                <TextBlock Text="CodeMentor" Foreground="#ECEFF4" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,10,0" />
+                <Button Content="刷新看板" Click="OnRefreshClick" Margin="0,0,6,0" Padding="8,3" Background="#1C2026" Foreground="#D4DCE8" BorderBrush="#353B45" />
+                <Button Content="在浏览器中全屏打开" Click="OnOpenExternalClick" Padding="8,3" Background="#1C2026" Foreground="#EAB338" BorderBrush="#353B45" />
+            </DockPanel>
+        </Border>
+
+        <!-- WebView2 嵌入统一暗色看板 -->
+        <wv2:WebView2 x:Name="Browser" Grid.Row="1" DefaultBackgroundColor="#FF0E0F11" />
+
+        <!-- WebView2 或引擎不可用时的友好兜底提示 -->
+        <Border x:Name="FallbackPanel" Grid.Row="1" Background="#0E0F11" Visibility="Collapsed" Padding="24">
+            <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" MaxWidth="420">
+                <TextBlock x:Name="FallbackMessage" Text="正在启动本地 CodeMentor 核心引擎..." Foreground="#D4DCE8" TextWrapping="Wrap" FontSize="13" Margin="0,0,0,14" />
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                    <Button Content="重试连接" Click="OnRefreshClick" Margin="0,0,8,0" Padding="12,5" Background="#EAB338" Foreground="#12100A" FontWeight="SemiBold" />
+                    <Button Content="用浏览器打开看板" Click="OnOpenExternalClick" Padding="12,5" Background="#1C2026" Foreground="#ECEFF4" BorderBrush="#353B45" />
+                </StackPanel>
+            </StackPanel>
+        </Border>
+    </Grid>
+</UserControl>
